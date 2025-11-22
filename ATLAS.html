@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ATLAS | Trova la tua prossima avventura</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;800&display=swap');
+
+        :root {
+            --primary: #ff385c; /* Il classico rosso/rosa travel */
+            --text-dark: #222222;
+            --text-light: #717171;
+            --bg-light: #ffffff;
+            --bg-hover: #f7f7f7;
+            --shadow: 0 6px 16px rgba(0,0,0,0.12);
+            --radius: 12px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+
+        body {
+            background-color: var(--bg-light);
+            color: var(--text-dark);
+            padding-bottom: 80px; /* Spazio per la navbar mobile */
+        }
+
+        /* --- HEADER STICKY --- */
+        header {
+            position: sticky; top: 0; z-index: 100;
+            background: white; box-shadow: 0 1px 0 rgba(0,0,0,0.08);
+            padding: 15px 5%;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+
+        /* LOGO PERSONALIZZATO */
+        .logo {
+            display: flex; align-items: center; gap: 8px; cursor: pointer;
+            color: var(--primary); /* Colora l'SVG e il testo */
+        }
+        
+        .logo-text {
+            font-weight: 800;
+            font-size: 1.6rem;
+            letter-spacing: -1px; /* Rende il testo più compatto come un vero logo */
+        }
+
+        /* Barra di ricerca centrale */
+        .search-container {
+            background: white; border: 1px solid #ddd;
+            border-radius: 40px; padding: 8px 8px 8px 20px;
+            display: flex; align-items: center;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+            transition: 0.3s; width: 100%; max-width: 400px;
+        }
+        .search-container:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+        .search-input { border: none; outline: none; flex: 1; font-weight: 600; color: var(--text-dark); }
+        .search-btn {
+            background: var(--primary); color: white; border: none;
+            width: 35px; height: 35px; border-radius: 50%;
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
+        }
+
+        /* Profilo utente destra */
+        .user-menu {
+            border: 1px solid #ddd; border-radius: 25px; padding: 5px 10px;
+            display: flex; align-items: center; gap: 10px; cursor: pointer;
+            transition: 0.2s;
+        }
+        .user-menu:hover { box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+
+        /* --- CATEGORY FILTERS --- */
+        .categories {
+            display: flex; gap: 30px; padding: 20px 5%;
+            overflow-x: auto; /* Scroll orizzontale su mobile */
+            border-bottom: 1px solid #eee;
+        }
+        /* Nasconde la scrollbar ma permette lo scroll */
+        .categories::-webkit-scrollbar { display: none; }
+        
+        .cat-item {
+            display: flex; flex-direction: column; align-items: center; gap: 8px;
+            color: var(--text-light); cursor: pointer; min-width: 60px;
+            transition: 0.2s; opacity: 0.7;
+        }
+        .cat-item:hover, .cat-item.active { opacity: 1; color: black; border-bottom: 2px solid var(--text-dark); padding-bottom: 10px; }
+        .cat-item i { font-size: 1.5rem; }
+        .cat-item span { font-size: 0.8rem; font-weight: 600; }
+
+        /* --- LISTINGS GRID --- */
+        main { padding: 20px 5%; min-height: 80vh; }
+        
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 25px;
+        }
+
+        .card {
+            cursor: pointer; position: relative;
+            transition: transform 0.2s;
+        }
+        /* .card:hover { transform: translateY(-3px); } */
+
+        .card-img-wrap {
+            position: relative; width: 100%; padding-top: 95%; /* Aspect Ratio quadrato/rettangolare */
+            border-radius: var(--radius); overflow: hidden; background: #ddd;
+            margin-bottom: 10px;
+        }
+        .card-img {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            object-fit: cover; transition: transform 0.5s;
+        }
+        .card:hover .card-img { transform: scale(1.05); }
+
+        .heart-btn {
+            position: absolute; top: 15px; right: 15px;
+            background: transparent; border: none; cursor: pointer;
+            font-size: 1.5rem; color: rgba(0,0,0,0.5); stroke: white; stroke-width: 2px;
+            transition: 0.2s; z-index: 10;
+        }
+        .heart-btn.liked { color: var(--primary); transform: scale(1.1); }
+        .heart-btn:hover { transform: scale(1.1); }
+
+        .card-info h3 { font-size: 1rem; font-weight: 600; margin-bottom: 2px; }
+        .card-info p { color: var(--text-light); font-size: 0.9rem; }
+        .price { margin-top: 5px; font-size: 1rem; }
+        .price strong { font-weight: 800; }
+
+        /* --- BOTTOM NAV (MOBILE STYLE) --- */
+        .bottom-nav {
+            position: fixed; bottom: 0; left: 0; width: 100%;
+            background: white; border-top: 1px solid #eee;
+            display: flex; justify-content: space-around; padding: 12px 0;
+            z-index: 200;
+        }
+        .nav-item {
+            display: flex; flex-direction: column; align-items: center;
+            color: var(--text-light); text-decoration: none; font-size: 0.7rem; gap: 5px;
+            background: none; border: none; cursor: pointer;
+        }
+        .nav-item i { font-size: 1.4rem; }
+        .nav-item.active { color: var(--primary); }
+
+        /* --- MODAL DETAIL --- */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6); z-index: 1000;
+            display: none; justify-content: center; align-items: center;
+        }
+        .modal-content {
+            background: white; width: 90%; max-width: 800px; max-height: 90vh;
+            border-radius: 20px; overflow: hidden; display: flex; flex-direction: column;
+            animation: slideUp 0.4s ease;
+        }
+        @keyframes slideUp { from { transform: translateY(50px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        
+        .modal-body { overflow-y: auto; padding: 25px; }
+        .modal-img { width: 100%; height: 300px; object-fit: cover; border-radius: 15px; }
+        
+        .booking-bar {
+            border-top: 1px solid #eee; padding: 20px;
+            display: flex; justify-content: space-between; align-items: center;
+            background: white;
+        }
+        .book-btn {
+            background: linear-gradient(to right, #e61e4d, #d80565);
+            color: white; border: none; padding: 12px 30px;
+            border-radius: 10px; font-weight: bold; font-size: 1rem; cursor: pointer;
+        }
+
+        /* Toast Notification */
+        .toast {
+            position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%);
+            background: #333; color: white; padding: 12px 24px; border-radius: 30px;
+            font-size: 0.9rem; opacity: 0; transition: 0.3s; z-index: 3000; pointer-events: none;
+        }
+        .toast.show { opacity: 1; bottom: 110px; }
+
+        /* Views Logic */
+        .view { display: none; }
+        .view.active { display: block; }
+        
+        .empty-state { text-align: center; padding: 50px; color: var(--text-light); }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo" onclick="app.goHome()">
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M2 12H22" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M12 2C14.5013 4.73835 15.9228 8.29203 16 12C15.9228 15.708 14.5013 19.2616 12 22" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M12 2C9.49872 4.73835 8.07725 8.29203 8 12C8.07725 15.708 9.49872 19.2616 12 22" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span class="logo-text">ATLAS</span>
+        </div>
+
+        <div class="search-container">
+            <input type="text" class="search-input" placeholder="Dove vuoi andare?" id="search-box" onkeyup="app.filterByText(this.value)">
+            <button class="search-btn"><i class="fas fa-search"></i></button>
+        </div>
+        <div class="user-menu">
+            <i class="fas fa-bars"></i>
+            <div style="width: 30px; height: 30px; background: gray; border-radius: 50%; color: white; display: flex; align-items: center; justify-content: center; font-size: 0.8rem;">U</div>
+        </div>
+    </header>
+
+    <div class="categories" id="category-bar">
+        <div class="cat-item active" onclick="app.filterCategory('all', this)">
+            <i class="fas fa-th-large"></i> <span>Tutto</span>
+        </div>
+        <div class="cat-item" onclick="app.filterCategory('beach', this)">
+            <i class="fas fa-umbrella-beach"></i> <span>Spiaggia</span>
+        </div>
+        <div class="cat-item" onclick="app.filterCategory('mountain', this)">
+            <i class="fas fa-mountain"></i> <span>Baite</span>
+        </div>
+        <div class="cat-item" onclick="app.filterCategory('city', this)">
+            <i class="fas fa-city"></i> <span>Città</span>
+        </div>
+        <div class="cat-item" onclick="app.filterCategory('amazing', this)">
+            <i class="fas fa-star"></i> <span>Wow!</span>
+        </div>
+        <div class="cat-item" onclick="app.filterCategory('camping', this)">
+            <i class="fas fa-campground"></i> <span>Camping</span>
+        </div>
+    </div>
+
+    <main>
+        <div id="view-explore" class="view active">
+            <div class="grid" id="listings-grid">
+                </div>
+        </div>
+
+        <div id="view-wishlist" class="view">
+            <h1 style="margin-bottom: 20px;">I tuoi preferiti</h1>
+            <div class="grid" id="wishlist-grid"></div>
+            <div id="wishlist-empty" class="empty-state" style="display:none;">
+                <h2>Nessun preferito ancora</h2>
+                <p>Esplora il mondo e salva i posti che ami!</p>
+            </div>
+        </div>
+
+        <div id="view-trips" class="view">
+            <h1 style="margin-bottom: 20px;">I tuoi viaggi</h1>
+            <div id="trips-list">
+                <div class="empty-state">
+                    <i class="fas fa-plane-departure fa-3x"></i>
+                    <br><br>
+                    <h2>Nessun viaggio prenotato</h2>
+                    <p>È ora di spolverare le valigie.</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <nav class="bottom-nav">
+        <button class="nav-item active" onclick="app.router('explore', this)">
+            <i class="fas fa-search"></i>
+            <span>Esplora</span>
+        </button>
+        <button class="nav-item" onclick="app.router('wishlist', this)">
+            <i class="far fa-heart"></i>
+            <span>Preferiti</span>
+        </button>
+        <button class="nav-item" onclick="app.router('trips', this)">
+            <i class="fab fa-airbnb"></i>
+            <span>Viaggi</span>
+        </button>
+        <button class="nav-item">
+            <i class="far fa-user-circle"></i>
+            <span>Profilo</span>
+        </button>
+    </nav>
+
+    <div id="detail-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div style="position: relative;">
+                <button onclick="document.getElementById('detail-modal').style.display='none'" style="position: absolute; top: 15px; left: 15px; background: white; border: none; width: 35px; height: 35px; border-radius: 50%; cursor: pointer; font-weight: bold;">X</button>
+                <img src="" id="modal-img" class="modal-img">
+            </div>
+            <div class="modal-body">
+                <h1 id="modal-title" style="margin-bottom: 10px;">Title</h1>
+                <p id="modal-loc" style="color: var(--text-light); margin-bottom: 20px; font-weight: bold; text-decoration: underline;">Location</p>
+                
+                <div style="display: flex; gap: 20px; margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px solid #eee;">
+                    <div><i class="fas fa-door-open"></i> Self check-in</div>
+                    <div><i class="fas fa-wifi"></i> Wifi veloce</div>
+                    <div><i class="fas fa-calendar"></i> Canc. gratuita</div>
+                </div>
+
+                <p style="line-height: 1.6; color: #444;">
+                    Immergiti nella natura in questa splendida location unica nel suo genere. 
+                    Perfetta per fughe romantiche o lavoro da remoto. Arredamento di design, 
+                    vista mozzafiato e tutti i comfort moderni inclusi.
+                </p>
+            </div>
+            <div class="booking-bar">
+                <div>
+                    <span style="font-size: 1.2rem; font-weight: bold;">€ <span id="modal-price">0</span></span> <span style="font-size: 0.9rem;">/ notte</span>
+                    <br>
+                    <span style="font-size: 0.8rem; text-decoration: underline;">15-20 Ott</span>
+                </div>
+                <button class="book-btn" onclick="app.bookCurrent()">Prenota</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast">Messaggio</div>
+
+    <script>
+        // --- DATABASE SIMULATO ---
+        // Usiamo immagini casuali di alta qualità da Unsplash
+        const db = [
+            // HO AGGIORNATO L'IMMAGINE QUI SOTTO
+            { id: 1, title: "Villa Sull'Acqua", loc: "Maldive", cat: "beach", price: 450, rating: 4.9, img: "https://images.unsplash.com/photo-1573843981267-be1999ff37cd?auto=format&fit=crop&w=600&q=80" },
+            { id: 2, title: "Chalet Panoramico", loc: "Dolomiti, Italia", cat: "mountain", price: 180, rating: 4.8, img: "https://images.unsplash.com/photo-1518730518541-d0843268c287?auto=format&fit=crop&w=600&q=80" },
+            { id: 3, title: "Loft Industriale", loc: "New York, USA", cat: "city", price: 220, rating: 4.7, img: "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=600&q=80" },
+            { id: 4, title: "Eco-Pod nella Giungla", loc: "Bali, Indonesia", cat: "amazing", price: 90, rating: 4.9, img: "https://images.unsplash.com/photo-1587595431973-160d0d94add1?auto=format&fit=crop&w=600&q=80" },
+            { id: 5, title: "Casa Sull'Albero", loc: "Toscana, Italia", cat: "camping", price: 130, rating: 4.8, img: "https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?auto=format&fit=crop&w=600&q=80" },
+            { id: 6, title: "Attico Vista Mare", loc: "Santorini, Grecia", cat: "beach", price: 350, rating: 5.0, img: "https://images.unsplash.com/photo-1533105079780-92b9be482077?auto=format&fit=crop&w=600&q=80" },
+            { id: 7, title: "Igloo di Vetro", loc: "Lapponia, Finlandia", cat: "amazing", price: 500, rating: 4.9, img: "https://images.unsplash.com/photo-1518182170546-07661fd94144?auto=format&fit=crop&w=600&q=80" },
+            { id: 8, title: "Ryokan Tradizionale", loc: "Kyoto, Giappone", cat: "city", price: 200, rating: 4.8, img: "https://images.unsplash.com/photo-1600607686527-6fb886090705?auto=format&fit=crop&w=600&q=80" },
+        ];
+
+        const app = {
+            state: {
+                favorites: JSON.parse(localStorage.getItem('atlas_favs')) || [], // Carica i preferiti salvati
+                currentProduct: null
+            },
+
+            init: () => {
+                app.renderListings(db);
+                app.updateHeartIcons();
+            },
+
+            // --- RENDERING ---
+            renderListings: (list, target = 'listings-grid') => {
+                const container = document.getElementById(target);
+                container.innerHTML = list.map(item => `
+                    <div class="card" onclick="app.openDetail(${item.id})">
+                        <div class="card-img-wrap">
+                            <img src="${item.img}" class="card-img" loading="lazy">
+                            <button class="heart-btn ${app.isFav(item.id) ? 'liked' : ''}" 
+                                onclick="event.stopPropagation(); app.toggleHeart(${item.id}, this)">
+                                <i class="fas fa-heart"></i>
+                            </button>
+                        </div>
+                        <div class="card-info">
+                            <div style="display:flex; justify-content:space-between; font-weight:600;">
+                                <h3>${item.loc}</h3>
+                                <span><i class="fas fa-star" style="font-size:0.8rem;"></i> ${item.rating}</span>
+                            </div>
+                            <p style="color:var(--text-light)">${item.title}</p>
+                            <p style="color:var(--text-light)">5-10 Ottobre</p>
+                            <div class="price"><strong>€${item.price}</strong> notte</div>
+                        </div>
+                    </div>
+                `).join('');
+            },
+
+            // --- FILTERS ---
+            filterCategory: (cat, element) => {
+                // UI Update
+                document.querySelectorAll('.cat-item').forEach(el => el.classList.remove('active'));
+                element.classList.add('active');
+
+                // Logic Update
+                if (cat === 'all') {
+                    app.renderListings(db);
+                } else {
+                    const filtered = db.filter(item => item.cat === cat);
+                    app.renderListings(filtered);
+                }
+            },
+
+            filterByText: (text) => {
+                const filtered = db.filter(item => 
+                    item.loc.toLowerCase().includes(text.toLowerCase()) || 
+                    item.title.toLowerCase().includes(text.toLowerCase())
+                );
+                app.renderListings(filtered);
+            },
+
+            // --- NAVIGATION ---
+            router: (viewName, navElement) => {
+                // Aggiorna Tab Bar
+                document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+                if(navElement) navElement.classList.add('active');
+
+                // Cambia Vista
+                document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+                document.getElementById(`view-${viewName}`).classList.add('active');
+
+                // Logica speciale per la Wishlist
+                if(viewName === 'wishlist') {
+                    app.renderWishlist();
+                }
+            },
+
+            goHome: () => {
+                app.router('explore');
+                document.querySelectorAll('.nav-item')[0].classList.add('active');
+            },
+
+            // --- ACTIONS ---
+            openDetail: (id) => {
+                const item = db.find(x => x.id === id);
+                app.state.currentProduct = item;
+
+                document.getElementById('modal-img').src = item.img;
+                document.getElementById('modal-title').innerText = item.title;
+                document.getElementById('modal-loc').innerText = item.loc;
+                document.getElementById('modal-price').innerText = item.price;
+                
+                document.getElementById('detail-modal').style.display = 'flex';
+            },
+
+            bookCurrent: () => {
+                const title = app.state.currentProduct.title;
+                document.getElementById('detail-modal').style.display = 'none';
+                app.showToast(`Prenotazione confermata per ${title}! ✈️`);
+                
+                // Aggiungi alla lista viaggi (Simulato)
+                const tripsDiv = document.getElementById('trips-list');
+                if(tripsDiv.querySelector('.empty-state')) tripsDiv.innerHTML = '';
+                
+                tripsDiv.innerHTML += `
+                    <div style="background:white; padding:20px; border-radius:12px; margin-bottom:15px; border:1px solid #eee; display:flex; align-items:center; gap:15px;">
+                        <img src="${app.state.currentProduct.img}" style="width:60px; height:60px; border-radius:8px; object-fit:cover;">
+                        <div>
+                            <strong>${title}</strong>
+                            <div style="font-size:0.8rem; color:green;">Confermato • Presto in arrivo</div>
+                        </div>
+                    </div>
+                `;
+            },
+
+            // --- FAVORITES LOGIC ---
+            isFav: (id) => {
+                return app.state.favorites.includes(id);
+            },
+
+            toggleHeart: (id, btn) => {
+                if (app.state.favorites.includes(id)) {
+                    app.state.favorites = app.state.favorites.filter(favId => favId !== id);
+                    btn.classList.remove('liked');
+                    app.showToast("Rimosso dai preferiti");
+                } else {
+                    app.state.favorites.push(id);
+                    btn.classList.add('liked');
+                    app.showToast("Salvato nei preferiti ❤️");
+                }
+                localStorage.setItem('atlas_favs', JSON.stringify(app.state.favorites));
+                
+                // Se siamo nella vista wishlist, aggiorna subito
+                if(document.getElementById('view-wishlist').classList.contains('active')) {
+                    app.renderWishlist();
+                }
+            },
+
+            renderWishlist: () => {
+                const favItems = db.filter(item => app.state.favorites.includes(item.id));
+                const container = document.getElementById('wishlist-grid');
+                const emptyMsg = document.getElementById('wishlist-empty');
+
+                if (favItems.length === 0) {
+                    container.innerHTML = '';
+                    emptyMsg.style.display = 'block';
+                } else {
+                    emptyMsg.style.display = 'none';
+                    app.renderListings(favItems, 'wishlist-grid');
+                }
+            },
+
+            updateHeartIcons: () => {
+                // Utile se ricarichiamo la pagina
+            },
+
+            showToast: (msg) => {
+                const t = document.getElementById('toast');
+                t.innerText = msg;
+                t.classList.add('show');
+                setTimeout(() => t.classList.remove('show'), 3000);
+            }
+        };
+
+        app.init();
+    </script>
+</body>
+</html>

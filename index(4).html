@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEXUS | Ultimate Edition</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366f1;
+            --secondary: #ec4899;
+            --bg-dark: #0f172a;
+            --bg-card: #1e293b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --success: #10b981;
+            --danger: #ef4444;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+        }
+
+        /* --- LOGIN OVERLAY --- */
+        #login-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--bg-dark); z-index: 9999;
+            display: flex; justify-content: center; align-items: center; flex-direction: column;
+            transition: opacity 0.5s;
+        }
+        .login-box {
+            background: var(--bg-card); padding: 40px; border-radius: 20px;
+            text-align: center; width: 90%; max-width: 400px;
+            border: 1px solid rgba(255,255,255,0.05);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+        }
+        .login-input {
+            width: 100%; padding: 12px; margin: 10px 0; background: rgba(0,0,0,0.2);
+            border: 1px solid #334155; color: white; border-radius: 8px;
+        }
+
+        /* --- SIDEBAR --- */
+        aside {
+            width: 260px; background: var(--bg-card); display: flex; flex-direction: column;
+            padding: 20px; border-right: 1px solid rgba(255,255,255,0.05); z-index: 100;
+            transition: 0.3s;
+        }
+        @media(max-width: 768px) {
+            aside { position: absolute; left: -260px; height: 100%; }
+            aside.open { left: 0; box-shadow: 5px 0 20px rgba(0,0,0,0.5); }
+        }
+
+        .brand { font-size: 1.5rem; font-weight: 800; color: var(--primary); margin-bottom: 40px; display: flex; align-items: center; gap: 10px; }
+        nav button {
+            background: none; border: none; width: 100%; padding: 15px; text-align: left;
+            color: var(--text-muted); cursor: pointer; border-radius: 12px; margin-bottom: 5px;
+            transition: 0.3s; font-size: 1rem; display: flex; align-items: center; gap: 15px;
+        }
+        nav button:hover, nav button.active { background: var(--primary); color: white; }
+        .cart-badge { background: var(--secondary); font-size: 0.7rem; padding: 2px 8px; border-radius: 10px; margin-left: auto; }
+
+        /* --- MAIN --- */
+        main { flex: 1; padding: 30px; overflow-y: auto; position: relative; }
+        header { display: flex; justify-content: space-between; margin-bottom: 30px; align-items: center; }
+        .menu-toggle { display: none; font-size: 1.5rem; cursor: pointer; }
+        @media(max-width: 768px) { .menu-toggle { display: block; } }
+
+        /* --- VIEWS --- */
+        .view { display: none; animation: fadeIn 0.4s ease; }
+        .view.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* --- SHOP --- */
+        .search-bar {
+            width: 100%; padding: 15px; background: var(--bg-card); border: 1px solid #334155;
+            color: white; border-radius: 12px; margin-bottom: 20px; font-size: 1rem;
+        }
+        .products-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px; }
+        .product-card {
+            background: var(--bg-card); border: 1px solid rgba(255,255,255,0.05);
+            border-radius: 16px; padding: 20px; transition: 0.3s; position: relative;
+        }
+        .product-card:hover { transform: translateY(-5px); border-color: var(--primary); }
+        .product-img { height: 120px; background: #334155; border-radius: 10px; margin-bottom: 15px; display: flex; align-items: center; justify-content: center; font-size: 3rem; }
+        .btn-add { width: 100%; padding: 10px; background: rgba(255,255,255,0.1); border: none; color: white; border-radius: 8px; cursor: pointer; transition: 0.2s; }
+        .btn-add:hover { background: var(--primary); }
+
+        /* --- MODALS --- */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8); z-index: 500; display: none;
+            justify-content: center; align-items: center;
+        }
+        .modal-content {
+            background: var(--bg-card); padding: 30px; border-radius: 15px; width: 90%; max-width: 500px;
+            border: 1px solid #334155;
+        }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; color: var(--text-muted); }
+        .form-group input { width: 100%; padding: 10px; background: rgba(0,0,0,0.2); border: 1px solid #334155; color: white; border-radius: 5px; }
+
+        /* --- UTILS --- */
+        .stat-card { background: var(--bg-card); padding: 20px; border-radius: 12px; margin-bottom: 10px; }
+        #toast-container { position: fixed; bottom: 20px; right: 20px; display: flex; flex-direction: column; gap: 10px; z-index: 1000; }
+        .toast { background: var(--bg-card); border-left: 4px solid var(--success); padding: 15px 25px; border-radius: 8px; animation: slideIn 0.3s forwards; }
+        @keyframes slideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
+
+        .cart-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        .cart-table th, .cart-table td { text-align: left; padding: 10px; border-bottom: 1px solid #334155; }
+    </style>
+</head>
+<body>
+
+    <div id="login-screen">
+        <div class="login-box">
+            <i class="fas fa-cube fa-3x" style="color:var(--primary); margin-bottom:20px;"></i>
+            <h2>Benvenuto in NEXUS</h2>
+            <p style="color:var(--text-muted); margin-bottom:20px;">Accedi per gestire il tuo store</p>
+            <input type="text" class="login-input" placeholder="Username (scrivi admin)" id="login-user">
+            <input type="password" class="login-input" placeholder="Password (scrivi 123)" id="login-pass">
+            <button class="btn-add" style="background:var(--primary); margin-top:10px;" onclick="app.login()">ENTRA</button>
+        </div>
+    </div>
+
+    <div id="checkout-modal" class="modal-overlay">
+        <div class="modal-content">
+            <h2><i class="fas fa-credit-card"></i> Paga Ora</h2>
+            <br>
+            <div class="form-group">
+                <label>Nome sulla carta</label>
+                <input type="text" placeholder="Mario Rossi">
+            </div>
+            <div class="form-group">
+                <label>Numero Carta</label>
+                <input type="text" placeholder="0000 0000 0000 0000">
+            </div>
+            <div style="display:flex; gap:10px;">
+                <div class="form-group" style="flex:1">
+                    <label>Scadenza</label>
+                    <input type="text" placeholder="MM/YY">
+                </div>
+                <div class="form-group" style="flex:1">
+                    <label>CVV</label>
+                    <input type="text" placeholder="123">
+                </div>
+            </div>
+            <div style="display:flex; gap:10px; margin-top:20px;">
+                <button class="btn-add" style="background:var(--danger);" onclick="document.getElementById('checkout-modal').style.display='none'">Annulla</button>
+                <button class="btn-add" style="background:var(--success);" onclick="app.completeCheckout()">Paga €<span id="modal-total">0</span></button>
+            </div>
+        </div>
+    </div>
+
+    <aside id="sidebar">
+        <div class="brand">
+            <i class="fas fa-cube"></i> NEXUS <span style="font-size:0.8rem; opacity:0.5; font-weight:normal;">PRO</span>
+        </div>
+        <nav>
+            <button onclick="app.router('home')" id="nav-home"><i class="fas fa-chart-pie"></i> Dashboard</button>
+            <button onclick="app.router('shop')" id="nav-shop"><i class="fas fa-store"></i> Catalogo</button>
+            <button onclick="app.router('cart')" id="nav-cart"><i class="fas fa-shopping-cart"></i> Carrello <span class="cart-badge" id="cart-count">0</span></button>
+            <button onclick="app.logout()" style="margin-top:auto; color:var(--danger);"><i class="fas fa-sign-out-alt"></i> Esci</button>
+        </nav>
+    </aside>
+
+    <main>
+        <header>
+            <div style="display:flex; align-items:center; gap:15px;">
+                <i class="fas fa-bars menu-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')"></i>
+                <h1 id="page-title">Dashboard</h1>
+            </div>
+            <div style="display:flex; gap:10px; align-items:center;">
+                <div id="user-display" style="font-weight:bold;">Ospite</div>
+                <div style="width:35px; height:35px; background:var(--primary); border-radius:50%; display:flex; align-items:center; justify-content:center;"><i class="fas fa-user"></i></div>
+            </div>
+        </header>
+
+        <div id="view-home" class="view">
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:20px;">
+                <div class="stat-card" style="border-left:4px solid var(--primary)">
+                    <h3>Vendite</h3>
+                    <div style="font-size:2rem; font-weight:bold;">€ 12,400</div>
+                </div>
+                <div class="stat-card" style="border-left:4px solid var(--secondary)">
+                    <h3>Clienti</h3>
+                    <div style="font-size:2rem; font-weight:bold;">1,204</div>
+                </div>
+                <div class="stat-card" style="border-left:4px solid var(--success)">
+                    <h3>Online</h3>
+                    <div style="font-size:2rem; font-weight:bold;">45</div>
+                </div>
+            </div>
+            <br>
+            <h3><i class="fas fa-clock"></i> Attività Recenti</h3>
+            <div class="stat-card" style="margin-top:10px;">
+                <p><i class="fas fa-check" style="color:var(--success)"></i> Ordine #4049 completato - 2 min fa</p>
+                <hr style="border-color:#334155; margin:10px 0;">
+                <p><i class="fas fa-user-plus" style="color:var(--primary)"></i> Nuovo utente registrato - 15 min fa</p>
+            </div>
+        </div>
+
+        <div id="view-shop" class="view">
+            <input type="text" class="search-bar" placeholder="Cerca prodotti..." onkeyup="app.searchProducts(this.value)">
+            <div class="products-grid" id="products-container"></div>
+        </div>
+
+        <div id="view-cart" class="view">
+            <div id="cart-empty-msg" style="text-align:center; padding:50px; color:var(--text-muted);">
+                <i class="fas fa-shopping-basket fa-3x"></i><br><br>Il carrello è vuoto
+            </div>
+            <div id="cart-content" style="display:none;">
+                <table class="cart-table">
+                    <tbody id="cart-body"></tbody>
+                </table>
+                <div style="margin-top:30px; text-align:right;">
+                    <h3>Totale: <span id="cart-total" style="color:var(--success); font-size:1.5rem;">€ 0</span></h3>
+                    <button class="btn-add" style="background:var(--success); width:200px; margin-top:15px;" onclick="app.openCheckout()">Procedi al Checkout</button>
+                    <button class="btn-add" style="background:var(--danger); width:150px; margin-top:15px;" onclick="app.clearCart()">Svuota</button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <div id="toast-container"></div>
+
+    <script>
+        const db = [
+            { id: 1, name: "Quantum Laptop", price: 1299, icon: "💻" },
+            { id: 2, name: "CyberPhone X", price: 899, icon: "📱" },
+            { id: 3, name: "Nano Watch", price: 299, icon: "⌚" },
+            { id: 4, name: "VR Headset", price: 450, icon: "🥽" },
+            { id: 5, name: "Drone 4K", price: 650, icon: "🚁" },
+            { id: 6, name: "Gaming Console", price: 499, icon: "🎮" },
+            { id: 7, name: "Mechanical Key", price: 150, icon: "⌨️" },
+            { id: 8, name: "Gaming Mouse", price: 80, icon: "🖱️" }
+        ];
+
+        const app = {
+            state: {
+                cart: JSON.parse(localStorage.getItem('nexus_cart')) || [],
+                user: localStorage.getItem('nexus_user') || null
+            },
+
+            init: () => {
+                // Check Auth
+                if(app.state.user) {
+                    document.getElementById('login-screen').style.display = 'none';
+                    document.getElementById('user-display').innerText = app.state.user;
+                }
+
+                app.renderProducts(db);
+                app.updateCartUI();
+                app.router('home');
+            },
+
+            login: () => {
+                const u = document.getElementById('login-user').value;
+                const p = document.getElementById('login-pass').value;
+                if(u && p) {
+                    app.state.user = u;
+                    localStorage.setItem('nexus_user', u);
+                    document.getElementById('login-screen').style.opacity = '0';
+                    setTimeout(() => document.getElementById('login-screen').style.display = 'none', 500);
+                    document.getElementById('user-display').innerText = u;
+                    app.showToast(`Benvenuto, ${u}!`);
+                } else {
+                    alert("Inserisci dati a caso, basta che scrivi qualcosa!");
+                }
+            },
+
+            logout: () => {
+                localStorage.removeItem('nexus_user');
+                location.reload();
+            },
+
+            router: (view) => {
+                document.querySelectorAll('.view').forEach(e => e.classList.remove('active'));
+                document.querySelectorAll('nav button').forEach(e => e.classList.remove('active'));
+                
+                const v = document.getElementById(`view-${view}`);
+                const n = document.getElementById(`nav-${view}`);
+                if(v) v.classList.add('active');
+                if(n) n.classList.add('active');
+                
+                // Mobile sidebar close
+                document.getElementById('sidebar').classList.remove('open');
+            },
+
+            renderProducts: (list) => {
+                document.getElementById('products-container').innerHTML = list.map(p => `
+                    <div class="product-card">
+                        <div class="product-img">${p.icon}</div>
+                        <h3>${p.name}</h3>
+                        <div style="color:var(--secondary); font-weight:bold; margin:10px 0;">€ ${p.price}</div>
+                        <button class="btn-add" onclick="app.addToCart(${p.id})">Aggiungi al Carrello</button>
+                    </div>
+                `).join('');
+            },
+
+            searchProducts: (query) => {
+                const filtered = db.filter(p => p.name.toLowerCase().includes(query.toLowerCase()));
+                app.renderProducts(filtered);
+            },
+
+            addToCart: (id) => {
+                const p = db.find(x => x.id === id);
+                const exists = app.state.cart.find(x => x.id === id);
+                if(exists) exists.qty++;
+                else app.state.cart.push({...p, qty:1});
+                
+                app.saveCart();
+                app.updateCartUI();
+                app.showToast(`${p.name} aggiunto!`);
+            },
+
+            removeFromCart: (id) => {
+                app.state.cart = app.state.cart.filter(x => x.id !== id);
+                app.saveCart();
+                app.updateCartUI();
+            },
+
+            clearCart: () => {
+                app.state.cart = [];
+                app.saveCart();
+                app.updateCartUI();
+            },
+
+            saveCart: () => {
+                localStorage.setItem('nexus_cart', JSON.stringify(app.state.cart));
+            },
+
+            updateCartUI: () => {
+                const totalQty = app.state.cart.reduce((a,b)=>a+b.qty,0);
+                document.getElementById('cart-count').innerText = totalQty;
+
+                if(app.state.cart.length === 0) {
+                    document.getElementById('cart-empty-msg').style.display = 'block';
+                    document.getElementById('cart-content').style.display = 'none';
+                } else {
+                    document.getElementById('cart-empty-msg').style.display = 'none';
+                    document.getElementById('cart-content').style.display = 'block';
+                    
+                    let total = 0;
+                    document.getElementById('cart-body').innerHTML = app.state.cart.map(item => {
+                        total += item.price * item.qty;
+                        return `<tr>
+                            <td>${item.name} <br><span style="font-size:0.8rem; color:var(--text-muted)">${item.icon}</span></td>
+                            <td>€ ${item.price}</td>
+                            <td>x${item.qty}</td>
+                            <td style="text-align:right;"><i class="fas fa-trash" style="color:var(--danger); cursor:pointer;" onclick="app.removeFromCart(${item.id})"></i></td>
+                        </tr>`;
+                    }).join('');
+                    document.getElementById('cart-total').innerText = `€ ${total.toLocaleString()}`;
+                    document.getElementById('modal-total').innerText = total.toLocaleString();
+                }
+            },
+
+            openCheckout: () => {
+                document.getElementById('checkout-modal').style.display = 'flex';
+            },
+
+            completeCheckout: () => {
+                document.getElementById('checkout-modal').style.display = 'none';
+                app.showToast("Pagamento effettuato con successo!");
+                setTimeout(() => {
+                    app.clearCart();
+                    app.router('home');
+                    app.showToast("Grazie per il tuo acquisto!");
+                }, 1000);
+            },
+
+            showToast: (msg) => {
+                const t = document.createElement('div');
+                t.className = 'toast';
+                t.innerHTML = `<i class="fas fa-info-circle"></i> ${msg}`;
+                document.getElementById('toast-container').appendChild(t);
+                setTimeout(() => t.remove(), 3000);
+            }
+        };
+
+        app.init();
+    </script>
+</body>
+</html>
